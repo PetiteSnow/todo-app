@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>나의 투두리스트</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      background: #f4f4f5;
+      max-width: 480px;
+      margin: 40px auto;
+      padding: 0 16px;
+    }
+
+    h1 {
+      font-size: 24px;
+    }
+
+    #todo-form {
+      display: flex;
+      gap: 8px;
+    }
+
+    #todo-input {
+      flex: 1;
+      padding: 10px;
+      font-size: 16px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+    }
+
+    button {
+      padding: 10px 16px;
+      font-size: 16px;
+      background: #4f46e5;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    #todo-list {
+      list-style: none;
+      padding: 0;
+    }
+
+    #todo-list li {
+      background: white;
+      padding: 12px;
+      margin-top: 8px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #todo-list li span {
+      flex: 1;
+      cursor: pointer;
+    }
+
+    #todo-list li.done span {
+      text-decoration: line-through;
+      color: #999;
+    }
+
+    .delete-btn {
+      background: #ef4444;
+      padding: 6px 10px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <h1>나의 투두리스트</h1>
+
+  <form id="todo-form">
+    <input id="todo-input" type="text" placeholder="할 일을 입력하세요">
+    <button type="submit">추가</button>
+  </form>
+
+  <ul id="todo-list"></ul>
+
+  <script>
+    const form = document.getElementById('todo-form');
+    const input = document.getElementById('todo-input');
+    const list = document.getElementById('todo-list');
+
+    // ① 저장소 이름표와, 할 일 목록 데이터
+    const STORAGE_KEY = 'my-todos';
+    let todos = loadTodos();
+
+    // ② 브라우저 저장소에서 불러오기
+    function loadTodos() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        return saved ? JSON.parse(saved) : [];
+      } catch (error) {
+        return [];
+      }
+    }
+
+    // ③ 브라우저 저장소에 저장하기
+    function saveTodos() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
+      } catch (error) {
+        // 저장이 막힌 환경에서는 조용히 넘어감
+      }
+    }
+
+    // ④ 데이터(todos)를 보고 화면을 새로 그리기
+    function render() {
+      list.innerHTML = '';
+
+      todos.forEach(function (todo) {
+        const li = document.createElement('li');
+        if (todo.done) li.classList.add('done');
+
+        // 할 일 글자: 클릭하면 완료/미완료 전환
+        const span = document.createElement('span');
+        span.textContent = todo.text;
+        span.addEventListener('click', function () {
+          todo.done = !todo.done;
+          saveTodos();
+          render();
+        });
+
+        // 삭제 버튼: 클릭하면 이 할 일을 데이터에서 제거
+        const deleteBtn = document.createElement('button');
+        deleteBtn.textContent = '삭제';
+        deleteBtn.className = 'delete-btn';
+        deleteBtn.addEventListener('click', function () {
+          todos = todos.filter(function (t) { return t.id !== todo.id; });
+          saveTodos();
+          render();
+        });
+
+        li.appendChild(span);
+        li.appendChild(deleteBtn);
+        list.appendChild(li);
+      });
+    }
+
+    // ⑤ 할 일 추가
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+
+      const text = input.value.trim();
+      if (text === '') return;
+
+      todos.push({ id: Date.now(), text: text, done: false });
+      saveTodos();
+      render();
+
+      input.value = '';
+      input.focus();
+    });
+
+    // ⑥ 페이지를 처음 열 때 저장된 목록 그리기
+    render();
+  </script>
+</body>
+</html>
